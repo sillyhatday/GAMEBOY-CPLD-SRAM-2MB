@@ -20,8 +20,6 @@ Some reasons to build this project are:
 	+ Cheaper to build vs a donor cart (initially not, more made, more saved)
 	+ No messing with expensive FRAM or dodgy back ally FRAM
 
->[!IMPORTANT]
-> In the newest firmware, MBC1 compatibility mode is removed! This project is designed with MBC5 functionality as the main priority. Compatibility with MBC1 is added on top, therefore, compatibility is not guaranteed. Super Mario Land 2 & Zelda: Link's Awakening work here, where they have issues running on a normal MBC5 chip. However, Donkey Kong Land does not work.
 >[!NOTE]
 >For updates, see towards the end of the readme
 
@@ -35,18 +33,18 @@ Some reasons to build this project are:
 	- Fix this readme after half updating and rage quitting. Remove V2.0 PCB pics.
 	- Write draft of instructions for programming Atmel chips
 	- Fix all bugs with FRAM. Flash GBX now works reliably (Atmel devices to do).
+	- Some issues with SRAM in FlashGBX with Atmel 1502A. Check hardware over & adjust SVF export settings. (I had the wrong part).
 
 ### :yellow_circle: In Progress
 
 	- Update power test results for new firmware.
-	- Move FRAM chip select glue logic into software.
 
 ### :white_circle: To Do
 
+	- Move FRAM chip select glue logic into software.
 	- Test flashing Atmel chips in circuit
 	- Design some hardware to flash Atmel chips in circuit
 	- Update PCB to include solder jumper for different CPLD families.
-	- Some issues with SRAM in FlashGBX with Atmel 1502A. Check hardware over & adjust WinCUPL settings.
 
 ## 🟨 Prerequisites
 
@@ -141,7 +139,8 @@ I have finally got this finished, done and reliable. I mean to say I have access
 
 If you don't like AI, you can use the older firmware versions that work fine with the exception that sometimes programming the FRAM over FlashGBX can fail on some carts.
 
-I've uploaded the source code and programming files for the Altera parts. I intend to support the Atmel parts soon enough when I design and build a decent connection method to program them.
+I've uploaded the source code and programming files for the Altera parts. I intend to support the Atmel parts soon enough when I design and build a decent connection method to program them. I have previously
+been using the wrong Atmel part. I had a 3.3v variant and not the required 5v version. I will do testing with the part running at 3.3v and also get the correct 5v version.
 
 From what I gather, some issues with the original code are as follows:
 
@@ -153,7 +152,6 @@ From what I gather, some issues with the original code are as follows:
 
 - There's no supervisor chip on the FRAM board, and CPLD registers power up cleared. That means romBank is 0, not the intended 1, unless reset actually pulsed. The new code stores bit 0 inverted, so all-zeros already means bank 1.
 
-
 ## Firmware Versions
 
 | Version | Status | Notes |
@@ -161,8 +159,9 @@ From what I gather, some issues with the original code are as follows:
 | V1.0.0  | Initial | Original code from Alex's blog |
 | V1.0.1  | Fix | Removed internal FRAM chip select logic to lower cartridge power consumption 1 to 3% |
 | V2.0.0  | Fix | Changed project compiler settings to lower cartridge power consumption 36 to 41% |
-| V3.0.0  | Current | AI helper to teach me and structure code better. Use of macro cells more efficient. Logic split into smaller sections. More reliable, cleaner code, better output waveforms (I need to confirm that). |
+| V3.0.0  | Old | AI helper to teach me and structure code better. Use of macro cells more efficient. Logic split into smaller sections. More reliable, cleaner code, better output waveforms (I need to confirm that). |
 | V4.0.0  | Current | AI completely rewrote it from scratch, fixed all issues and I learned a little about using a CPLD. |
+| V4.1.0  | Current | MBC1 compatibility has been added back in at the cost of MBC5 compatibility. Stick to V4.0.0 for best MBC5 compatibility. |
 
 ## 🩷 Links
 
