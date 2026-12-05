@@ -259,6 +259,7 @@ The best all-rounder is the 3032A: low power and the cheapest to buy. The 3064A 
 I'd rank them in this order (based on the ones I have tried):
 
 | Rank | CPLD | Pros | Cons |
+| ---- | ---- | ---- | ---- |
 | 1. | 3032A | Easy to program, low power, cheap to buy | Second hand salvage only, needs 3.3v regulator, old |
 | 2. | 3064A | Easy to program, low power, cheap to buy | Second hand salvage only, needs 3.3v regulator, old |
 | 3. | 1502ASV | Lowest power, available new everywhere | Expensive, harder to program, needs 3.3v regulator |
