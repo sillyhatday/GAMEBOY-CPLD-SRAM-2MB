@@ -34,7 +34,7 @@ Some reasons to build this project are:
 	- Write draft of instructions for programming Atmel chips
 	- Fix all bugs with FRAM. Flash GBX now works reliably (Atmel devices to do).
 	- Some issues with SRAM in FlashGBX with Atmel 1502A. Check hardware over & adjust SVF export settings. (I had the wrong part).
-		- Test flashing Atmel chips in circuit
+	- Test flashing Atmel chips in circuit
 
 ### :yellow_circle: In Progress
 
