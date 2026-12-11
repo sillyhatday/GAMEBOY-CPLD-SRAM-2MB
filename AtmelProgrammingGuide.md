@@ -1,81 +1,144 @@
-# Programming Guide
+## Programming Atmel parts (DRAFT)
+
+The Atmel parts take more work to get running than the Altera ones, so I'll document it as best I can.
+
+Quartus Programmer can't program Atmel parts. Instead I use `OpenOCD`, a command-line program. It is powerful but far from user friendly, with a lot of options to set. To keep things simple, you put the options needed into a small config file, `prog.cfg`, which is set out below.
 
 >[!IMPORTANT]
->This is a rough guide and you are expected to know how to use a Windows PC, solder SMD parts, hold a pencil, etc.
+>Check which part you have. The **ATF1502ASV** is the 3.3V part (JTAG ID `0x0151203F`) and the **ATF1502AS** is the 5V part (JTAG ID `0x0150203F`). They need different SVF files. I had been using the ATF1502ASV without realising, and edited the ID in the SVF file by hand to make it match. With the right part and its matching SVF file, that isn't needed.
 
-### USB Blaster
+### Hardware
 
-Altera parts are programmed with a USB Blaster.
+As with the Altera parts, you need some hardware to do the programming. I use a generic FT232H clone from AliExpress, which cost about £3. This is my programmer as it stands:
 
->[!TIP]
->I prefer the larger USB Blaster shown below over the smaller one. I'm not sure if the small one is less reliable or if it's just me being stupid. Either way, up to you.
+<img width="800" height="451" alt="atmelflasher" src="https://github.com/user-attachments/assets/94e23af1-7819-4b64-9935-ec1b92f0634e" />
 
-| Smol | Big |
-| :--: | :-: |
-| <img width="380" alt="USB Blaster small" src="https://github.com/sillyhatday/GAMEBOY-MBC5-CPLD-2MB/assets/65309612/c1cf440a-68b1-4ccf-bb4e-ad689d0300b6" /> | <img width="380" alt="USB Blaster big" src="https://github.com/sillyhatday/GAMEBOY-MBC5-CPLD-2MB/assets/65309612/7360df56-3824-4cea-9fbe-50ed7c374452" /> |
+The chips can be programmed in circuit, using the same JTAG adaptor as the Altera parts. Insert the cart into the adaptor upside down using the shim, exactly as in the Altera guide, and power the adaptor as usual.
 
-Install the USB Blaster drivers through Device Manager. I used drivers from a GitHub repo. The links below have the details and the drivers.
+For now, the FT232H connects to the JTAG breakout points on the adaptor with Dupont jumper wires. Every FT232H clone labels these pins the same way, whatever its board layout, so this works with any of them:
+
+| FT232H | Adaptor breakout point |
+| ------ | ---------------------- |
+| AD0    | TCK |
+| AD1    | TDI |
+| AD2    | TDO |
+| AD3    | TMS |
+| GND    | GND |
+
+>[!WARNING]
+>GND must be connected, so the FT232H and the cart share a common ground. Don't connect the FT232H's 5V or 3.3V pins to the adaptor, though. The adaptor powers the cart, and the FT232H only drives the four JTAG signals. Its inputs are 5V tolerant, so this works with both the 5V ATF1502AS and the 3.3V ATF1502ASV.
+
+Keep the jumper wires short, under about 15cm.
+
+<!-- TODO: photo of the FT232H wired to the adaptor breakout points -->
 
 >[!NOTE]
->Driver installation: https://www.terasic.com.tw/wiki/Intel_USB_Blaster_Driver_Installation_Instructions <br>
->Driver download: https://github.com/sudhamshu091/USB-Blaster-Driver-for-DE10-lite
+>**Planned:** a small adaptor PCB that the FT232H plugs into, with a 10-pin header on it. The Altera ribbon cable then connects it straight to the adaptor's 10-pin JTAG header, with no jumper wires and no cutting the cable.
 
 ### Software
 
-Download the Quartus II Programmer, or source it yourself if you prefer. I have uploaded it here:
-
-https://archive.org/details/quartus-iiprogrammer-and-signal-tap-ii-13.1.0.162.7z
-
-The install is simple: just click through and wait.
-
-### Connecting the cart
-
 >[!TIP]
->Make sure you have good solder joints and that any flux is thoroughly cleaned off the IC pins. The JTAG interface seems sensitive, and leftover flux has caused me problems programming.
+>I suggest using Windows rather than Linux. On Linux I had trouble talking to the FT232H because something else was holding the device. I think it was `brltty`, which grabs some USB serial adapters, but I gave up solving it. Removing `brltty` may fix it if you want to try.
 
-Insert your assembled cart into the JTAG adaptor upside down, using the 3D printed shim. The back of the cart, with the 6 cart edge pins, goes into the adaptor. Make sure the adaptor is powered.
+1. Download OpenOCD.
+2. Put it in a short folder path such as `C:\openocd`, which makes the command line easier.
+3. Open the `bin` folder inside it, and copy in the SVF file for your CPLD.
+4. Make `prog.cfg` in the same `bin` folder, as below.
 
->[!TIP]
->If you don't have a 3D printer, you can make a shim by cutting around 15mm off the bottom of the back half of a cartridge shell.
+### Choosing the firmware file
 
-### Programming
+The SVF files are named after the chip, the mapper type, the board and the version:
 
-Launch the Quartus II Programmer you just installed.
+```
+GB_CPLD_1502ASV_MBC5_2MB_SRAM_V4.0.svf
+        |       |        |    |
+        chip    mapper   board version
+```
 
-<img width="600" alt="quartus main page" src="https://github.com/user-attachments/assets/6f8d38b6-c2e8-4eff-95ae-e2b0d749143c" />
+- **Chip:** `1502AS`, `1502ASV`, `1504AS` or `1504ASV`. It must match the part on your board exactly.
+- **Mapper:** `MBC5` (V4.0) is a straight MBC5. `MBC_HYBRID` (V4.1) also runs MBC1 games.
+- **Board:** `SRAM` or `FRAM`, matching the save chip on your cart.
 
-Make sure the USB Blaster is detected and selected. If it isn't, click "Hardware Setup…" and choose it.
+The `JED` folders hold the same firmware in JEDEC format. OpenOCD doesn't need them.
 
-<img width="450" alt="quartus blaster select" src="https://github.com/user-attachments/assets/53464c17-f83c-415b-a870-80b15d8d1181" />
+### Making prog.cfg
+
+Open Notepad, paste in the text below and save it in the `bin` folder as `prog.cfg`. In the Save dialog, set "Save as type" to "All files", otherwise Notepad saves it as `prog.cfg.txt` and OpenOCD won't find it.
+
+```
+transport select jtag
+adapter speed 100
+jtag newtap cpld tap -irlen 10 -expected-id 0x0151203f
+init
+svf -tap cpld.tap -progress GB_CPLD_1502ASV_MBC5_2MB_SRAM_V4.0.svf
+shutdown
+```
+
+Change two lines to match your chip and firmware:
+
+- **`-expected-id`** is the JTAG ID of your chip, from the table below. OpenOCD checks it before programming, so it stops if the wrong chip is connected.
+- **The `svf` line** is the name of the SVF file you copied into the `bin` folder.
+
+| Chip | Voltage | `-expected-id` |
+| ---- | ------- | -------------- |
+| ATF1502AS  | 5V   | `0x0150203f` |
+| ATF1502ASV | 3.3V | `0x0151203f` |
+| ATF1504AS  | 5V   | `0x0150403f` |
+| ATF1504ASV | 3.3V | `0x0151403f` |
+
+Leave the other lines as they are:
+
+- **`-irlen 10`** is the chip's real instruction length, which the SVF files use. The `irlen 3` in the scan's warning below is only OpenOCD's guess.
+- **`adapter speed 100`** is 100 kHz, gentle enough for most FT232H clones. If you get errors, lower it, down to `5` if needed. It just takes longer.
+
+### Check OpenOCD can see the CPLD
+
+Insert the cart into the powered adaptor, wire the FT232H to the breakout points as above, and plug the FT232H into the PC.
+
+Open a command prompt in the `bin` folder and run:
+
+```
+openocd -f interface/ftdi/um232h.cfg -c "transport select jtag" -c "adapter speed 5" -c "init" -c "scan_chain"
+```
+
+You should see something like this:
+
+```
+xPack Open On-Chip Debugger 0.12.0+dev-02228-ge5888bda3-dirty (2025-10-04-22:44)
+Licensed under GNU GPL v2
+For bug reports, read
+        http://openocd.org/doc/doxygen/bugs.html
+adapter speed: 5 kHz
+Info : clock speed 5 kHz
+Warn : There are no enabled taps.  AUTO PROBING MIGHT NOT WORK!!
+Info : JTAG tap: auto0.tap tap/device found: 0x0151203f (mfg: 0x01f (Atmel), part: 0x1512, ver: 0x0)
+Warn : AUTO auto0.tap - use "jtag newtap auto0 tap -irlen 3 -expected-id 0x0151203f"
+Warn : gdb services need one or more targets defined
+   TapName             Enabled  IdCode     Expected   IrLen IrCap IrMask
+-- ------------------- -------- ---------- ---------- ----- ----- ------
+ 0 auto0.tap              Y     0x0151203f 0x00000000     3 0x01  0x03
+Info : Listening on port 6666 for tcl connections
+Info : Listening on port 4444 for telnet connections
+```
+
+The line to look for is `tap/device found`. Here it shows the ID code `0x0151203F`, an ATF1502ASV. The warnings are normal.
+
+If no device is found, install the driver below and run the scan again.
 
 >[!NOTE]
->If the USB Blaster isn't listed in Hardware Setup, check the driver installed properly. In Device Manager it should show up as "USB-Blaster" with no warning icon. If it doesn't, reinstall the driver using the links above, then unplug the USB Blaster and plug it back in.
+>**Installing the driver:** download Zadig from https://zadig.akeo.ie/. In the Options menu, choose List All Devices. Select your FT232H device, choose `libusbK` as the driver and install it. It can take a while. A reboot shouldn't be needed, but try one if the scan still fails.
 
-Then select the POF file for the CPLD you are using: 3064A, 3032A, 7032S or 7064S.
+### Program the CPLD
 
-<img width="600" alt="quartus blaster selected" src="https://github.com/user-attachments/assets/618e5194-9fab-4e0c-a0ec-215f631cf2cd" />
+Once the scan finds the CPLD, run:
 
-Tick "Program/Configure" and "Verify", then click Start. It takes about 2 seconds. Programming erases the chip first and Verify reads it back afterwards, so this is all that's needed.
+```
+openocd -f interface/ftdi/um232h.cfg -f prog.cfg
+```
 
-<img width="450" alt="quartus prog" src="https://github.com/user-attachments/assets/8556105b-b63e-4843-806a-e837706ebddb" />
+If it's working, a progress counter runs up as the SVF file is sent. It's set to program slowly, because the FT232H clones vary a lot in how well they cope with higher speeds.
 
->[!NOTE]
->**Optional: Erase and Blank-Check.** You don't need to erase a chip or blank-check it before programming. I sometimes do it on new or used CPLDs to prove the JTAG connection works before involving the programming file, which rules out a wrong or corrupt POF file if something fails.
->
->Tick "Erase" and click Start. If JTAG is connected properly, it erases quickly. Then tick "Blank-Check" and click Start to confirm the erase worked.
->
-><img width="450" alt="quartus erase" src="https://github.com/user-attachments/assets/1080eeca-6c97-476c-867b-e9a0b839f693" />
->
-><img width="450" alt="quartus blank check" src="https://github.com/user-attachments/assets/4b3f7c62-906b-42f5-b992-2b4b7a8f6f65" />
+It has worked when the counter reaches the end and OpenOCD shuts down with no `TDO mismatch` errors. The SVF file reads back what it programs, so a bad write shows up as a mismatch. When it finishes, the CPLD is programmed. Put the cart in a GBxCart and flash whatever game you want to play.
 
 >[!TIP]
->If you have any trouble: check the JTAG connections, make sure the adaptor is powered, reflow the CPLD, clean off flux residue, and check the right POF file is selected and isn't corrupt.
->
->A CPLD from a previous life may already be programmed with JTAG disabled. That needs a professional programmer to recover, and if that isn't the cause, the chip may be damaged.
-
-The mapper is now programmed. You can put the programming kit away for good, unless you want to keep up with firmware updates or program more carts.
-
-Now move over to your GBxCart software and test it out.
-
->[!NOTE]
->Problems in GBxCart are more likely to be flash chip soldering, or hidden solder bridges between CPLD pins, than the CPLD program. Problems saving games are usually down to the SRAM chip's soldering, a flat or poorly connected battery, or the battery switch-over parts.
+>If you get an ID mismatch error, the chip doesn't match the ID in `prog.cfg` or the SVF file. Check the part number printed on the chip, then use the matching `-expected-id` and SVF file. An ATF1502AS and an ATF1502ASV need different files.
