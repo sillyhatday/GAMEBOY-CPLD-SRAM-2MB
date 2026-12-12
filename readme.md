@@ -1,5 +1,7 @@
 # GAMEBOY-CPLD-SRAM-2MB
 
+## Project merged with FRAM version [here](https://github.com/sillyhatday/GAMEBOY-CART-CPLD-2MB)
+
 >[!WARNING]
 >Current circuit board revision does not include support for the MAX7000 or ATF150x CPLD without bodges.
 
